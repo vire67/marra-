@@ -1,0 +1,4 @@
+.wine/
+.wine.log
+.xvfb.pid
+app.res.o
