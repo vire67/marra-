@@ -1,4 +1,4 @@
-/* EchoGuard 0.0.1 - native C/Win32.
+/* Marra 0.0.2 - native C/Win32.
    Purpose: viewers hear the opened app/game in the Discord share;
    your voice reaches them once via the voice room, not duplicated
    inside the share. User-mode only: no injection, hooks, drivers,
@@ -20,21 +20,22 @@
 #include "core.h"
 
 /* ---------- palette (contrast-checked vs C# build) ---------- */
-#define C_BG      RGB(10,10,11)
-#define C_SIDEBAR RGB(14,14,16)
-#define C_CARD    RGB(23,23,26)
-#define C_CARD2   RGB(30,30,34)
-#define C_BORDER  RGB(52,52,58)
-#define C_TEXT    RGB(242,242,242)
-#define C_SUB     RGB(184,184,190)
-#define C_FAINT   RGB(140,140,148)
-#define C_GREEN   RGB(62,207,142)
-#define C_GREEN_BG RGB(16,46,33)
-#define C_RED     RGB(255,107,107)
-#define C_RED_BG  RGB(56,24,24)
-#define C_AMBER   RGB(255,196,86)
-#define C_AMBER_BG RGB(58,44,16)
-#define C_ACCENT_TXT RGB(8,26,18)
+#define C_BG      RGB(18,17,16)
+#define C_SIDEBAR RGB(22,21,19)
+#define C_CARD    RGB(27,26,24)
+#define C_CARD2   RGB(35,33,30)
+#define C_BORDER  RGB(58,54,48)
+#define C_TEXT    RGB(245,241,234)
+#define C_SUB     RGB(196,188,174)
+#define C_FAINT   RGB(148,140,128)
+#define C_GREEN   RGB(127,184,150)
+#define C_GREEN_BG RGB(30,48,38)
+#define C_RED     RGB(232,130,116)
+#define C_RED_BG  RGB(58,32,28)
+#define C_AMBER   RGB(222,184,116)
+#define C_AMBER_BG RGB(56,44,24)
+#define C_ACCENT_TXT RGB(20,26,21)
+#define C_COPPER  RGB(198,138,92)
 
 #define MAX_EP 64
 #define MAX_SESS 160
@@ -655,59 +656,50 @@ static int echo_state(void) {
     return found;
 }
 
-#define SIDEBAR_W 200
 #define PAD 24
 
+#define HEADER_H 64
 static void draw_sidebar(HDC dc, int W, int H) {
-    int sx = g_lang_ar ? W - SIDEBAR_W : 0;
-    RECT rc = {sx, 0, sx + SIDEBAR_W, H};
+    (void)H;
+    RECT rc = {0, 0, W, HEADER_H};
     fill_rect_c(dc, rc, C_SIDEBAR);
-    RECT line = g_lang_ar ? (RECT){sx, 0, sx + 1, H} : (RECT){sx + SIDEBAR_W - 1, 0, sx + SIDEBAR_W, H};
+    RECT line = {0, HEADER_H - 1, W, HEADER_H};
     fill_rect_c(dc, line, C_BORDER);
-    /* logo mark */
-    int lx = g_lang_ar ? sx + SIDEBAR_W - PAD - 36 : sx + PAD;
-    RECT logo = {lx, 22, lx + 36, 58};
-    fill_round(dc, logo, 10, C_GREEN, C_GREEN);
-    /* waveform bars */
-    int bars[4] = {8, 18, 12, 20};
+    int lx = g_lang_ar ? W - PAD - 38 : PAD;
+    RECT logo = {lx, 13, lx + 38, 51};
+    fill_round(dc, logo, 11, C_COPPER, C_COPPER);
+    int bars[4] = {8, 20, 13, 22};
     for (int i = 0; i < 4; i++) {
-        int bx = lx + 7 + i * 6;
-        RECT b = {bx, 40 - bars[i] / 2, bx + 3, 40 + bars[i] / 2};
-        fill_rect_c(dc, b, C_ACCENT_TXT);
+        int bx = lx + 7 + i * 7;
+        RECT b = {bx, 32 - bars[i] / 2, bx + 3, 32 + bars[i] / 2};
+        fill_rect_c(dc, b, RGB(26,20,15));
     }
-    int tx = g_lang_ar ? sx + 16 : sx + PAD + 46;
-    int tw = SIDEBAR_W - 16 - 46 - 12;
-    text_ltr(dc, L"Marra", tx, 24, tw, 19, C_TEXT, 1);
-    text(dc, L(L"صوت التطبيق بالشير، صوتك مرة وحدة", L"App audio in share, voice once"),
-         g_lang_ar ? sx + 16 : sx + PAD, 66, SIDEBAR_W - 32, 12, C_FAINT, 0, 1);
-
+    int tx = g_lang_ar ? W - PAD - 38 - 92 : PAD + 48;
+    text_ltr(dc, L"Marra", tx, 15, 82, 20, C_TEXT, 1);
+    text(dc, L(L"صوتك مرة وحدة", L"Your voice, once"),
+         g_lang_ar ? W - PAD - 38 - 150 : PAD + 48, 39, 140, 12, C_FAINT, 0, 0);
     const wchar_t *nav[4] = {
         L(L"الرئيسية", L"Home"), L(L"التشخيص", L"Diagnostics"),
         L(L"الإعدادات", L"Settings"), L(L"حول", L"About")
     };
+    int nav_w = 104, gap = 6;
+    int total = 4 * nav_w + 3 * gap;
+    int nx = g_lang_ar ? PAD : W - PAD - total;
     for (int i = 0; i < 4; i++) {
-        int y = 112 + i * 52;
-        RECT item = {sx + 12, y, sx + SIDEBAR_W - 12, y + 44};
-        if (g_page == i) {
-            fill_round(dc, item, 12, C_CARD2, C_CARD2);
-            RECT bar = g_lang_ar ? (RECT){sx + SIDEBAR_W - 15, y + 8, sx + SIDEBAR_W - 12, y + 36}
-                                 : (RECT){sx + 12, y + 8, sx + 15, y + 36};
-            fill_rect_c(dc, bar, C_GREEN);
-        }
-        text(dc, nav[i], sx + 24, y + 11, SIDEBAR_W - 48, 16,
-             g_page == i ? C_TEXT : C_SUB, g_page == i, 0);
-        add_hit(sx + 12, y, SIDEBAR_W - 24, 44, HIT_NAV0 + i);
+        int idx = g_lang_ar ? 3 - i : i;
+        int x = nx + i * (nav_w + gap);
+        RECT item = {x, 14, x + nav_w, 50};
+        if (g_page == idx) fill_round(dc, item, 18, C_CARD2, C_BORDER);
+        HFONT f = font(14, g_page == idx);
+        HGDIOBJ of = SelectObject(dc, f);
+        SetTextColor(dc, g_page == idx ? C_TEXT : C_SUB);
+        SetBkMode(dc, TRANSPARENT);
+        DrawTextW(dc, nav[idx], -1, &item, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX
+                  | (g_lang_ar ? DT_RTLREADING : 0));
+        SelectObject(dc, of); DeleteObject(f);
+        if (g_page == idx) dot(dc, x + nav_w / 2, 55, 2, C_COPPER);
+        add_hit(x, 14, nav_w, 36, HIT_NAV0 + idx);
     }
-    /* bottom status pill */
-    int py = H - 92;
-    RECT pill = {sx + 12, py, sx + SIDEBAR_W - 12, py + 40};
-    fill_round(dc, pill, 12, C_CARD, C_BORDER);
-    dot(dc, g_lang_ar ? sx + SIDEBAR_W - 30 : sx + 30, py + 20, 5,
-        g_protection ? C_GREEN : C_FAINT);
-    text(dc, g_protection ? L(L"منع التكرار مفعّل", L"Echo guard on")
-                          : L(L"منع التكرار مطفي", L"Echo guard off"),
-         sx + 16, py + 11, SIDEBAR_W - 56, 13, C_SUB, 0, 0);
-    text_ltr(dc, L"Marra 0.0.1", sx + 16, H - 40, SIDEBAR_W - 32, 12, C_FAINT, 0);
 }
 
 static int card(HDC dc, int x, int y, int w, int h) {
@@ -746,189 +738,132 @@ static int session_row(HDC dc, const EgSession *s, const wchar_t *epname, int x,
 }
 
 static int paint_home(HDC dc, int x0, int W) {
-    int x = x0 + PAD, w = W - PAD * 2;
-    int y = 24 - g_scroll[0];
-    y += text(dc, L(L"الشير يسمع التطبيق، مو صوتك مرتين",
-                    L"The share hears the app, not your voice twice"),
-              x, y, w, 26, C_TEXT, 1, 1) + 4;
-    y += text(dc, L(L"افتح الشير وتكلم عادي. مرة يراقب مسارات الصوت ويوقف المسار اللي يرجّع صوتك داخل البث.",
-                    L"Share your screen and talk normally. EchoGuard watches audio paths and stops the one feeding your voice back into the stream."),
-              x, y, w, 14, C_SUB, 0, 1) + 16;
-
-    /* hero flow card */
-    int hero_h = 176;
-    card(dc, x, y, w, hero_h);
-    text(dc, L(L"وش يوصل وين؟", L"What goes where?"), x + 18, y + 14, w - 36, 17, C_TEXT, 1, 0);
-    int row_w = (w - 36 - 44) / 2;
-    int rx1 = g_lang_ar ? x + 18 + row_w + 44 : x + 18;
-    int rx2 = g_lang_ar ? x + 18 : x + 18 + row_w + 44;
-    const wchar_t *src[2] = { L(L"صوت اللعبة / التطبيق", L"Game / app audio"),
-                              L(L"صوتك", L"Your voice") };
-    const wchar_t *src_sub[2] = { L(L"اللي فاتحه على شاشتك", L"what you have open"),
-                                  L(L"من المايك، كالعادة", L"from your mic, as usual") };
-    const wchar_t *dst[2] = { L(L"الشير", L"Share"), L(L"الروم الصوتي - مرة وحدة", L"Voice room - once") };
-    const wchar_t *dst_sub[2] = { L(L"يسمعونه المشاهدون", L"viewers hear it"),
-                                  L(L"وما يدخل الشير مرة ثانية", L"and not into the share again") };
-    for (int i = 0; i < 2; i++) {
-        int ry = y + 48 + i * 52;
-        RECT a = {rx1, ry, rx1 + row_w, ry + 44};
-        RECT b = {rx2, ry, rx2 + row_w, ry + 44};
-        fill_round(dc, a, 10, C_CARD2, C_BORDER);
-        fill_round(dc, b, 10, i == 0 ? C_GREEN_BG : C_CARD2, i == 0 ? C_GREEN : C_BORDER);
-        text(dc, src[i], rx1 + 14, ry + 6, row_w - 28, 15, C_TEXT, 1, 0);
-        text(dc, src_sub[i], rx1 + 14, ry + 25, row_w - 28, 12, C_FAINT, 0, 0);
-        text(dc, dst[i], rx2 + 14, ry + 6, row_w - 28, 15, C_TEXT, 1, 0);
-        text(dc, dst_sub[i], rx2 + 14, ry + 25, row_w - 28, 12, C_FAINT, 0, 0);
-        /* arrow */
-        int ax = g_lang_ar ? rx2 + row_w + 8 : rx1 + row_w + 8;
-        HPEN pen = CreatePen(PS_SOLID, 3, C_GREEN);
-        HGDIOBJ op = SelectObject(dc, pen);
-        int ay = ry + 22, dir = g_lang_ar ? -1 : 1;
-        int tip = dir < 0 ? ax + 2 : ax + 26;
-        MoveToEx(dc, ax + 2, ay, NULL); LineTo(dc, ax + 27, ay);
-        MoveToEx(dc, tip, ay, NULL); LineTo(dc, tip - dir * 9, ay - 7);
-        MoveToEx(dc, tip, ay, NULL); LineTo(dc, tip - dir * 9, ay + 7);
-        SelectObject(dc, op); DeleteObject(pen);
-    }
+    int x = x0 + 32, w = W - 64;
+    if (w > 860) { x += (w - 860) / 2; w = 860; }
+    int y = HEADER_H + 30 - g_scroll[0];
     int es = echo_state();
-    RECT banner = {x + 18, y + hero_h - 0, x + w - 18, y + hero_h};
-    (void)banner;
-    y += hero_h + 10;
-    /* status banner */
-    const wchar_t *bmsg;
-    COLORREF bbg, bfg;
-    if (es == 1) {
-        bmsg = L(L"مسار التكرار شغال الآن: صوتك يدخل الشير مرة ثانية. فعّل منع التكرار تحت.",
-                 L"Echo path is live: your voice enters the share a second time. Turn on echo guard below.");
-        bbg = C_RED_BG; bfg = C_RED;
-    } else if (es == 2) {
-        bmsg = L(L"مسار التكرار موقوف. صوت التطبيق يوصل الشير، وصوتك من الروم مرة وحدة.",
-                 L"Echo path stopped. App audio reaches the share; your voice comes from the room once.");
-        bbg = C_GREEN_BG; bfg = C_GREEN;
-    } else {
-        bmsg = L(L"ما لقينا مسار تكرار معروف الآن. إذا فيه صدى، شوف بطاقة مشاهدة بثك تحت والجلسات الحية.",
-                 L"No known echo path found right now. If you hear echo, check the self-watch card and live sessions below.");
-        bbg = C_CARD2; bfg = C_SUB;
-    }
-    RECT brc = {x, y, x + w, y + 40};
-    fill_round(dc, brc, 12, bbg, bbg);
-    text(dc, bmsg, x + 16, y + 11, w - 32, 14, bfg, 1, 0);
-    y += 52;
 
-    /* self-watch warning */
+    /* one clear status */
+    const wchar_t *big = g_protection
+        ? (es == 1 ? L(L"التكرار شغال الآن", L"Echo is live now")
+                   : L(L"صوتك يوصل مرة وحدة", L"Your voice arrives once"))
+        : L(L"منع التكرار مطفي", L"Echo guard is off");
+    const wchar_t *small = g_protection
+        ? (es == 1 ? L(L"لقينا مسارًا يرجّع صوتك داخل الشير. الإصلاح الآمن يوقفه وحده، ولا يلمس مايكك ولا الروم ولا صوت اللعبة.",
+                       L"A path is feeding your voice back into the share. The safe fix stops only that path.")
+                   : L(L"المشاهدون يسمعون وش فاتح من الشير، وصوتك من الروم الصوتي مرة وحدة بس.",
+                       L"Viewers hear what you opened from the share, and your voice once from the room."))
+        : L(L"فعّله قبل الشير، وخلّ صوتك يوصل مرة وحدة بدل مرتين.",
+            L"Turn it on before sharing, so your voice arrives once instead of twice.");
+    dot(dc, g_lang_ar ? x + w - 8 : x + 8, y + 16, 6,
+        g_protection ? (es == 1 ? C_RED : C_GREEN) : C_FAINT);
+    y += text(dc, big, x, y, w - 28, 30, C_TEXT, 1, 1) + 6;
+    y += text(dc, small, x, y, w - 28, 15, C_SUB, 0, 1) + 20;
+
+    /* one primary action */
+    draw_button(dc, x, y, w, 56,
+        g_protection ? L(L"أوقف منع التكرار ورجّع كل شيء", L"Stop echo guard and restore everything")
+                     : L(L"فعّل منع التكرار", L"Turn on echo guard"),
+        g_protection ? C_CARD2 : C_COPPER,
+        g_protection ? C_TEXT : RGB(26,20,15),
+        g_protection ? C_BORDER : C_COPPER,
+        HIT_TOGGLE_PROT);
+    y += 56 + 12;
+    text(dc, L(L"مجاني كامل · بلا حساب · بلا نت · ما يسجل صوتك",
+               L"Fully free · no account · no network · never records you"),
+         x, y, w, 13, C_FAINT, 0, 0);
+    y += 34;
+
+    /* what goes where: three plain lanes */
+    text(dc, L(L"وش يوصل وين؟", L"What goes where?"), x, y, w, 18, C_TEXT, 1, 0);
+    y += 32;
+    struct { const wchar_t *src, *dst, *note; COLORREF c; } lanes[3] = {
+        { L(L"صوت اللعبة والتطبيق", L"Game and app audio"),
+          L(L"يوصل الشير", L"Goes to the share"),
+          L(L"المشاهدون يسمعون وش فاتح", L"Viewers hear what you opened"), C_GREEN },
+        { L(L"صوتك من المايك", L"Your voice"),
+          L(L"يوصل الروم مرة وحدة", L"Goes to the room once"),
+          L(L"اللي معك يسمعونك عادي", L"People with you hear you normally"), C_GREEN },
+        { L(L"صوتك داخل الشير", L"Your voice inside the share"),
+          L(L"يُمنع", L"Blocked"),
+          L(L"ذا هو التكرار، وذا وحده اللي نوقفه", L"This is the echo, and the only thing we stop"), C_RED },
+    };
+    for (int i = 0; i < 3; i++) {
+        RECT rc = {x, y, x + w, y + 62};
+        fill_round(dc, rc, 14, C_CARD, C_BORDER);
+        RECT stripe = g_lang_ar ? (RECT){x + w - 5, y + 12, x + w - 2, y + 50}
+                                : (RECT){x + 2, y + 12, x + 5, y + 50};
+        fill_rect_c(dc, stripe, lanes[i].c);
+        text(dc, lanes[i].src, x + 18, y + 10, w - 260, 16, C_TEXT, 1, 0);
+        text(dc, lanes[i].note, x + 18, y + 34, w - 260, 13, C_FAINT, 0, 0);
+        chip(dc, lanes[i].dst, g_lang_ar ? x + 18 : x + w - 18, y + 18,
+             i == 2 ? C_RED_BG : C_GREEN_BG, lanes[i].c);
+        y += 72;
+    }
+    y += 8;
+
     if (eg_selfwatch_channel_count(g_sess, g_sess_count) >= 2) {
-        int wh = 92;
-        RECT wrc = {x, y, x + w, y + wh};
-        fill_round(dc, wrc, 16, C_AMBER_BG, RGB(110, 84, 32));
-        text(dc, L(L"تشاهد بثك بنفس الجهاز؟", L"Watching your own stream on this PC?"),
-             x + 18, y + 12, w - 36, 17, C_AMBER, 1, 0);
-        text(dc, L(L"ذا غالبًا سبب الصدى: صوت البث عندك يرجع للشير ويتكرر. اضغط Stop Watching في ديسكورد، أو اكتم صوت البث عندك (Mute) وخلّ Stream Volume صفر. المشاهدون ما يتأثرون.",
-                   L"This is the likely echo cause: your stream audio plays locally, re-enters the share, and repeats. Click Stop Watching in Discord, or mute the stream for yourself. Viewers are unaffected."),
+        RECT wrc = {x, y, x + w, y + 84};
+        fill_round(dc, wrc, 14, C_AMBER_BG, RGB(110, 84, 32));
+        text(dc, L(L"تشاهد بثك بنفس الجهاز؟", L"Watching your own stream here?"),
+             x + 18, y + 12, w - 36, 16, C_AMBER, 1, 0);
+        text(dc, L(L"اكتم صوت البث عندك أو اضغط Stop Watching في ديسكورد. صوت بثك عندك يرجع للشير ويصنع الصدى، والمشاهدون ما يتأثرون.",
+                   L"Mute the stream for yourself or click Stop Watching in Discord. Viewers are unaffected."),
              x + 18, y + 38, w - 36, 14, C_TEXT, 0, 1);
-        y += wh + 14;
+        y += 98;
     }
 
-    /* protection card */
-    int prot_h = g_protection ? 300 : 196;
-    card(dc, x, y, w, prot_h);
-    text(dc, L(L"منع التكرار", L"Echo guard"), x + 18, y + 14, w - 110, 19, C_TEXT, 1, 0);
-    draw_toggle(dc, g_lang_ar ? x + 18 : x + w - 70, y + 14, g_protection, HIT_TOGGLE_PROT);
-    text(dc, g_protection
-             ? L(L"مفعّلة - مسار التكرار المعروف نوقفه فورًا، والحالات غير المؤكدة ما نلمسها.",
-                 L"On - the known echo path is stopped immediately; uncertain cases stay untouched.")
-             : L(L"مطفية - صوتك قد يوصل الشير مرة ثانية مع صوت التطبيق.",
-                 L"Off - your voice may enter the share a second time with app audio."),
-         x + 18, y + 44, w - 36, 14, C_SUB, 0, 1);
-    /* mode segmented */
+    /* mode: quiet secondary choice */
+    text(dc, L(L"طريقة الإصلاح", L"Fix method"), x, y, w, 16, C_TEXT, 1, 0);
+    y += 28;
     const wchar_t *modes[3] = { L(L"تشخيص فقط", L"Diagnose only"),
-                                L(L"إصلاح بموافقتي", L"Assisted fix"),
-                                L(L"إصلاح آمن تلقائي", L"Safe auto fix") };
-    int seg_w = (w - 36 - 8) / 3;
+                                L(L"بموافقتي", L"Ask me first"),
+                                L(L"آمن تلقائي", L"Safe automatic") };
+    int seg_w = (w - 8) / 3;
     for (int i = 0; i < 3; i++) {
         int idx = g_lang_ar ? 2 - i : i;
-        int sx2 = x + 18 + i * (seg_w + 4);
-        RECT src = {sx2, y + 76, sx2 + seg_w, y + 112};
+        int sx2 = x + i * (seg_w + 4);
+        RECT src = {sx2, y, sx2 + seg_w, y + 40};
         int sel = (int)g_mode == idx;
-        fill_round(dc, src, 10, sel ? C_GREEN_BG : C_CARD2, sel ? C_GREEN : C_BORDER);
+        fill_round(dc, src, 12, sel ? C_GREEN_BG : C_CARD, sel ? C_GREEN : C_BORDER);
         HFONT f = font(14, sel);
         HGDIOBJ of = SelectObject(dc, f);
         SetTextColor(dc, sel ? C_TEXT : C_SUB); SetBkMode(dc, TRANSPARENT);
         DrawTextW(dc, modes[idx], -1, &src, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX
                   | (g_lang_ar ? DT_RTLREADING : 0));
         SelectObject(dc, of); DeleteObject(f);
-        add_hit(sx2, y + 76, seg_w, 36, HIT_MODE0 + idx);
+        add_hit(sx2, y, seg_w, 40, HIT_MODE0 + idx);
     }
-    text(dc, g_mode == EG_MODE_DIAGNOSE
+    y += 48;
+    y += text(dc, g_mode == EG_MODE_DIAGNOSE
              ? L(L"نشخّص ونعرض بس، ما نغيّر أي شيء.", L"We only diagnose and show; nothing changes.")
              : g_mode == EG_MODE_ASSISTED
              ? L(L"نعرض الإصلاح وننتظر موافقتك قبل أي كتم.", L"We show the fix and wait for your approval before muting.")
-             : L(L"إذا ظهر مسار التكرار المعروف نوقفه فورًا. غير المؤكد ما نلمسه.",
-                 L"The known echo path is stopped immediately. Uncertain cases stay untouched."),
-         x + 18, y + 120, w - 36, 13, C_FAINT, 0, 1);
-    int py = y + 146;
-    if (g_protection) {
-        RECT grc = {x + 18, py, x + w - 18, py + 84};
-        fill_round(dc, grc, 12, C_GREEN_BG, C_GREEN_BG);
-        const wchar_t *lines[3] = {
-            L(L"صوتك انشال من البث فقط - ما عاد يدخل الشير مرة ثانية.",
-              L"Your voice was removed from the stream only."),
-            L(L"صوتك بالروم الصوتي باقي مثل ما هو - اللي معك يسمعونك عادي مرة وحدة.",
-              L"Your voice in the room stays as-is - heard once."),
-            L(L"صوت اللعبة والتطبيق بالبث باقي - المشاهدون يسمعون وش فاتح.",
-              L"Game/app audio in the stream stays - viewers hear what you opened.")
-        };
-        for (int i = 0; i < 3; i++) {
-            dot(dc, g_lang_ar ? x + w - 34 : x + 34, py + 20 + i * 26, 4, C_GREEN);
-            text(dc, lines[i], x + 34, py + 11 + i * 26, w - 84, 14, C_TEXT, 0, 0);
-        }
-        py += 96;
-    }
-    draw_button(dc, x + 18, py, w - 36, 42,
-                L(L"أوقف الحماية ورجّع كل شيء مثل ما كان", L"Stop protection and restore everything"),
-                C_RED_BG, C_RED, RGB(110, 52, 52), HIT_RESTORE);
-    y += prot_h + 14;
+             : L(L"مسار التكرار المعروف يوقف فورًا. غير المؤكد ما نلمسه أبدًا.",
+                 L"The known echo path stops immediately. Uncertain cases are never touched."),
+         x, y, w, 13, C_FAINT, 0, 1) + 22;
 
-    /* live sessions */
-    int sess_h = 76 + (g_sess_count ? g_sess_count * 86 : 40);
-    card(dc, x, y, w, sess_h);
-    text(dc, L(L"الجلسات الحية الآن", L"Live sessions"), x + 18, y + 14, w - 200, 17, C_TEXT, 1, 0);
-    draw_button(dc, g_lang_ar ? x + 18 : x + w - 128, y + 12, 110, 34,
-                L(L"فحص الآن", L"Scan now"), C_CARD2, C_TEXT, C_BORDER, HIT_RESCAN);
-    text(dc, L(L"كل جلسة صوت يراها ويندوز، وحكمنا عليها وليش. مسار التكرار يظهر أولًا بالأحمر.",
-               L"Every audio session Windows sees, our verdict and why. The echo path shows first in red."),
-         x + 18, y + 42, w - 36, 13, C_SUB, 0, 1);
-    int sy = y + 70;
+    /* live sessions, plain list */
+    text(dc, L(L"الجلسات الحية الآن", L"Live sessions now"), x, y, w - 140, 18, C_TEXT, 1, 0);
+    draw_button(dc, g_lang_ar ? x : x + w - 110, y - 4, 110, 34,
+                L(L"فحص الآن", L"Scan now"), C_CARD, C_TEXT, C_BORDER, HIT_RESCAN);
+    y += 36;
     if (!g_sess_count) {
-        text(dc, L(L"ما لقينا جلسات صوت نشطة. شغّل ديسكورد وادخل روم وافتح الشير ثم افحص.",
-                   L"No audio sessions found. Open Discord, join a room, start sharing, then scan."),
-             x + 18, sy, w - 36, 14, C_SUB, 0, 1);
+        y += text(dc, L(L"ما لقينا جلسات صوت. افتح ديسكورد وادخل روم وافتح الشير، ثم افحص.",
+                        L"No audio sessions found. Open Discord, join a room, start sharing, then scan."),
+                  x, y, w, 14, C_SUB, 0, 1) + 14;
     }
-    /* echo path first, then rest in scan order */
     for (int pass = 0; pass < 2; pass++) {
         for (int i = 0; i < g_sess_count; i++) {
             int is_echo = eg_session_verdict(&g_sess[i]) == EG_VERDICT_ECHO_PATH;
             if ((pass == 0) != is_echo) continue;
-            sy += session_row(dc, &g_sess[i], g_sess_epname[i], x + 18, sy, w - 36) + 8;
+            y += session_row(dc, &g_sess[i], g_sess_epname[i], x, y, w) + 8;
         }
     }
-    y += sess_h + 14;
-
-    /* guidance */
-    int gh = 148;
-    card(dc, x, y, w, gh);
-    text(dc, L(L"عشان يسمعون وش فاتح", L"So viewers hear what you opened"),
-         x + 18, y + 14, w - 36, 17, C_TEXT, 1, 0);
-    const wchar_t *steps[3] = {
-        L(L"١. شارك الشاشة كاملة في ديسكورد وفعّل الصوت (Sound) قبل ما تبدأ.",
-          L"1. Share your entire screen in Discord with Sound ON."),
-        L(L"٢. مع Sonar: مخرج ويندوز الافتراضي على Sonar - Game، ومخرج ديسكورد على Sonar - Chat، ومدخل ديسكورد على Sonar - Microphone.",
-          L"2. With Sonar: Windows default output = Sonar - Game, Discord output = Sonar - Chat, Discord input = Sonar - Microphone."),
-        L(L"٣. لا تشاهد بثك بنفس الجهاز بصوت مفتوح؛ ذا يرجّع الصوت للشير ويصنع صدى.",
-          L"3. Don't watch your own stream with sound on this PC; it feeds back into the share.")
-    };
-    for (int i = 0; i < 3; i++)
-        text(dc, steps[i], x + 18, y + 44 + i * 32, w - 36, 14, C_SUB, 0, 1);
-    y += gh + 24;
+    y += 10;
+    y += text(dc, L(L"قبل الشير: شارك الشاشة كاملة وفعّل الصوت في ديسكورد. مع Sonar خلّ مخرج ويندوز على Game، ومخرج ديسكورد على Chat، ومدخله على Microphone.",
+                    L"Before sharing: share the entire screen with sound on. With Sonar, Windows output Game, Discord output Chat, input Microphone."),
+              x, y, w, 13, C_FAINT, 0, 1) + 28;
     return y + g_scroll[0];
 }
 
@@ -955,7 +890,7 @@ static const wchar_t *channel_label(const Endpoint *ep) {
 
 static int paint_diag(HDC dc, int x0, int W) {
     int x = x0 + PAD, w = W - PAD * 2;
-    int y = 24 - g_scroll[1];
+    int y = HEADER_H + 26 - g_scroll[1];
     y += text(dc, L(L"التشخيص", L"Diagnostics"), x, y, w, 26, C_TEXT, 1, 0) + 4;
     y += text(dc, L(L"أجهزة الصوت والجلسات مثل ما يراها ويندوز الآن. ما نغيّر شيء من ذي الصفحة.",
                     L"Audio devices and sessions as Windows sees them now. Nothing changes from this page."),
@@ -1001,15 +936,16 @@ static int setting_row(HDC dc, int x, int y, int w, const wchar_t *title,
                        const wchar_t *sub, int on, int hit_id) {
     RECT rc = {x, y, x + w, y + 68};
     fill_round(dc, rc, 12, C_CARD, C_BORDER);
-    text(dc, title, x + 18, y + 10, w - 110, 16, C_TEXT, 1, 0);
-    text(dc, sub, x + 18, y + 34, w - 110, 13, C_SUB, 0, 1);
+    int tx = g_lang_ar ? x + 92 : x + 18;
+    text(dc, title, tx, y + 10, w - 110, 16, C_TEXT, 1, 0);
+    text(dc, sub, tx, y + 34, w - 110, 13, C_SUB, 0, 1);
     draw_toggle(dc, g_lang_ar ? x + 18 : x + w - 70, y + 20, on, hit_id);
     return 76;
 }
 
 static int paint_settings(HDC dc, int x0, int W) {
     int x = x0 + PAD, w = W - PAD * 2;
-    int y = 24 - g_scroll[2];
+    int y = HEADER_H + 26 - g_scroll[2];
     y += text(dc, L(L"الإعدادات", L"Settings"), x, y, w, 26, C_TEXT, 1, 0) + 18;
     y += setting_row(dc, x, y, w, L(L"منع التكرار", L"Echo guard"),
         L(L"يوقف مسار التكرار المعروف حسب الوضع المختار في الرئيسية.",
@@ -1026,17 +962,17 @@ static int paint_settings(HDC dc, int x0, int W) {
     /* language */
     RECT rc = {x, y, x + w, y + 68};
     fill_round(dc, rc, 12, C_CARD, C_BORDER);
-    text(dc, L(L"اللغة", L"Language"), x + 18, y + 10, w - 200, 16, C_TEXT, 1, 0);
-    text(dc, g_lang_ar ? L"العربية" : L"English", x + 18, y + 34, w - 200, 13, C_SUB, 0, 0);
+    text(dc, L(L"اللغة", L"Language"), g_lang_ar ? x + 160 : x + 18, y + 10, w - 200, 16, C_TEXT, 1, 0);
+    text(dc, g_lang_ar ? L"العربية" : L"English", g_lang_ar ? x + 160 : x + 18, y + 34, w - 200, 13, C_SUB, 0, 0);
     draw_button(dc, g_lang_ar ? x + 18 : x + w - 138, y + 16, 120, 36,
                 g_lang_ar ? L"English" : L"العربية", C_CARD2, C_TEXT, C_BORDER, HIT_SET_LANG);
     y += 76;
     RECT rc2 = {x, y, x + w, y + 68};
     fill_round(dc, rc2, 12, C_CARD, C_BORDER);
-    text(dc, L(L"ملفات مرة", L"Marra files"), x + 18, y + 10, w - 220, 16, C_TEXT, 1, 0);
-    text(dc, L(L"الإعدادات وسجل التغييرات والسجل التقني المحدود. لا تسجيل صوت ولا بيانات ترسل لأي مكان.",
+    text(dc, L(L"ملفات مرة", L"Marra files"), g_lang_ar ? x + 180 : x + 18, y + 10, w - 220, 16, C_TEXT, 1, 0);
+    text(dc, L(L"الإعدادات وسجل التغييرات. لا تسجيل صوت ولا إرسال بيانات.",
                L"Settings, change journal and bounded technical log. No audio recording, nothing sent anywhere."),
-         x + 18, y + 34, w - 220, 13, C_SUB, 0, 1);
+         g_lang_ar ? x + 180 : x + 18, y + 34, w - 220, 13, C_SUB, 0, 1);
     draw_button(dc, g_lang_ar ? x + 18 : x + w - 158, y + 16, 140, 36,
                 L(L"افتح المجلد", L"Open folder"), C_CARD2, C_TEXT, C_BORDER, HIT_OPEN_FOLDER);
     y += 92;
@@ -1045,12 +981,12 @@ static int paint_settings(HDC dc, int x0, int W) {
 
 static int paint_about(HDC dc, int x0, int W) {
     int x = x0 + PAD, w = W - PAD * 2;
-    int y = 24 - g_scroll[3];
+    int y = HEADER_H + 26 - g_scroll[3];
     y += text(dc, L(L"حول مرة", L"About Marra"), x, y, w, 26, C_TEXT, 1, 0) + 18;
     int h = 430;
     card(dc, x, y, w, h);
     struct { const wchar_t *k, *v; } rows[] = {
-        { L(L"الإصدار", L"Version"), L"0.0.1" },
+        { L(L"الإصدار", L"Version"), L"0.0.2" },
         { L(L"المحرك", L"Engine"), L(L"Windows Core Audio (MMDevice + جلسات الصوت) - واجهات موثقة فقط",
                                      L"Windows Core Audio (MMDevice + audio sessions), documented APIs only") },
         { L(L"البناء", L"Build"), L(L"برنامج أصلي C/Win32 ملف واحد خفيف، بلا مكتبات خارجية وبلا تثبيت",
@@ -1085,10 +1021,9 @@ static void paint(HWND hwnd) {
     HGDIOBJ ob = SelectObject(mem, bmp);
     fill_rect_c(mem, cr, C_BG);
     g_hit_count = 0;
-    int content_w = W - SIDEBAR_W;
-    int x0 = g_lang_ar ? 0 : SIDEBAR_W;
-    /* clip content */
-    HRGN clip = CreateRectRgn(x0, 0, x0 + content_w, H);
+    int content_w = W;
+    int x0 = 0;
+    HRGN clip = CreateRectRgn(x0, HEADER_H, x0 + content_w, H);
     SelectClipRgn(mem, clip);
     int total = 0;
     switch (g_page) {
@@ -1217,6 +1152,12 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_ERASEBKGND:
         return 1;
+    case WM_GETMINMAXINFO: {
+        MINMAXINFO *mm = (MINMAXINFO *)lp;
+        mm->ptMinTrackSize.x = 720;
+        mm->ptMinTrackSize.y = 520;
+        return 0;
+    }
     case WM_SIZE:
         InvalidateRect(hwnd, NULL, FALSE);
         return 0;
@@ -1321,7 +1262,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show) {
     RegisterClassW(&wc);
     HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"Marra",
                                 WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
-                                980, 640, NULL, NULL, inst, NULL);
+                                900, 680, NULL, NULL, inst, NULL);
     if (!hwnd) return 1;
     g_hwnd = hwnd;
     refresh(g_protection);

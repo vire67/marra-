@@ -5,7 +5,7 @@
 
 ## التثبيت
 
-لا يوجد تثبيت. حمّل `Marra.exe` (175KB تقريبًا) وشغّله بالضغطتين.
+لا يوجد تثبيت. حمّل `Marra.exe` (170KB تقريبًا) وشغّله بالضغطتين.
 ويندوز 11 ‏64-bit. لا يحتاج صلاحيات مدير ولا أي مكتبات.
 
 > الملف غير موقّع رقميًا حاليًا، فقد يظهر تحذير SmartScreen:
@@ -42,7 +42,7 @@
   ولا يلمس الألعاب أو ذاكرتها أو أنظمة الحماية.
 - ملفاته في `%LOCALAPPDATA%\EchoGuard` (الاسم القديم، للاستمرارية):
   إعدادات، سجل تغييرات للاستعادة، وسجل تقني محدود.
-- استهلاك منخفض: ملف 175KB، فحص كل 3 ثوانٍ أثناء الحماية وكل 10 ثوانٍ بدونها،
+- استهلاك منخفض: ملف 170KB، فحص كل 3 ثوانٍ أثناء الحماية وكل 10 ثوانٍ بدونها،
   وذاكرة تقريبية بحدود 30MB تحت Wine (تشمل عبء Wine نفسه؛ على ويندوز أقل عادة).
 
 ## أسئلة شائعة
@@ -85,7 +85,7 @@ gcc -std=c11 -O2 -o /tmp/test tests/test_core.c core.c && /tmp/test
 
 Lightweight Windows app that stops your voice being duplicated inside a
 Discord screen share. Viewers hear the opened app/game from the share;
-your voice reaches them once via the voice room. Single 175KB native
+your voice reaches them once via the voice room. Single 170KB native
 C/Win32 exe, no install, no admin, no network, no recording.
 Auto-fix covers the known SteelSeries Sonar Microphone playback session
 only, journaled and restored on disable/exit. Other routes are diagnosed
