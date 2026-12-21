@@ -20,22 +20,24 @@
 #include "core.h"
 
 /* ---------- palette (contrast-checked vs C# build) ---------- */
-#define C_BG      RGB(18,17,16)
-#define C_SIDEBAR RGB(22,21,19)
-#define C_CARD    RGB(27,26,24)
-#define C_CARD2   RGB(35,33,30)
-#define C_BORDER  RGB(58,54,48)
-#define C_TEXT    RGB(245,241,234)
-#define C_SUB     RGB(196,188,174)
-#define C_FAINT   RGB(148,140,128)
-#define C_GREEN   RGB(127,184,150)
-#define C_GREEN_BG RGB(30,48,38)
-#define C_RED     RGB(232,130,116)
-#define C_RED_BG  RGB(58,32,28)
+#define C_BG      RGB(15,16,14)
+#define C_SIDEBAR RGB(20,21,17)
+#define C_CARD    RGB(23,24,20)
+#define C_CARD2   RGB(28,29,25)
+#define C_BORDER  RGB(38,39,31)
+#define C_HERO    RGB(42,36,23)
+#define C_TEXT    RGB(237,234,222)
+#define C_SUB     RGB(182,179,164)
+#define C_FAINT   RGB(125,122,108)
+#define C_GREEN   RGB(143,181,115)
+#define C_GREEN_BG RGB(29,38,24)
+#define C_RED     RGB(208,138,78)
+#define C_RED_BG  RGB(46,34,22)
 #define C_AMBER   RGB(222,184,116)
 #define C_AMBER_BG RGB(56,44,24)
 #define C_ACCENT_TXT RGB(20,26,21)
-#define C_COPPER  RGB(198,138,92)
+#define C_COPPER  RGB(200,161,92)
+#define C_COPPER_D RGB(224,188,125)
 
 #define MAX_EP 64
 #define MAX_SESS 160
@@ -667,12 +669,12 @@ static void draw_sidebar(HDC dc, int W, int H) {
     fill_rect_c(dc, line, C_BORDER);
     int lx = g_lang_ar ? W - PAD - 38 : PAD;
     RECT logo = {lx, 13, lx + 38, 51};
-    fill_round(dc, logo, 11, C_COPPER, C_COPPER);
+    fill_round(dc, logo, 11, C_HERO, C_COPPER);
     int bars[4] = {8, 20, 13, 22};
     for (int i = 0; i < 4; i++) {
         int bx = lx + 7 + i * 7;
         RECT b = {bx, 32 - bars[i] / 2, bx + 3, 32 + bars[i] / 2};
-        fill_rect_c(dc, b, RGB(26,20,15));
+        fill_rect_c(dc, b, C_COPPER_D);
     }
     int tx = g_lang_ar ? W - PAD - 38 - 92 : PAD + 48;
     text_ltr(dc, L"Marra", tx, 15, 82, 20, C_TEXT, 1);
@@ -689,10 +691,10 @@ static void draw_sidebar(HDC dc, int W, int H) {
         int idx = g_lang_ar ? 3 - i : i;
         int x = nx + i * (nav_w + gap);
         RECT item = {x, 14, x + nav_w, 50};
-        if (g_page == idx) fill_round(dc, item, 18, C_CARD2, C_BORDER);
+        if (g_page == idx) fill_round(dc, item, 10, C_HERO, C_HERO);
         HFONT f = font(14, g_page == idx);
         HGDIOBJ of = SelectObject(dc, f);
-        SetTextColor(dc, g_page == idx ? C_TEXT : C_SUB);
+        SetTextColor(dc, g_page == idx ? C_COPPER_D : C_SUB);
         SetBkMode(dc, TRANSPARENT);
         DrawTextW(dc, nav[idx], -1, &item, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX
                   | (g_lang_ar ? DT_RTLREADING : 0));
@@ -738,7 +740,7 @@ static int session_row(HDC dc, const EgSession *s, const wchar_t *epname, int x,
 }
 
 static int paint_home(HDC dc, int x0, int W) {
-    int x = x0 + 32, w = W - 64;
+    int x = x0 + 36, w = W - 72;
     if (w > 860) { x += (w - 860) / 2; w = 860; }
     int y = HEADER_H + 30 - g_scroll[0];
     int es = echo_state();
@@ -755,28 +757,32 @@ static int paint_home(HDC dc, int x0, int W) {
                        L"Viewers hear what you opened from the share, and your voice once from the room."))
         : L(L"فعّله قبل الشير، وخلّ صوتك يوصل مرة وحدة بدل مرتين.",
             L"Turn it on before sharing, so your voice arrives once instead of twice.");
-    dot(dc, g_lang_ar ? x + w - 8 : x + 8, y + 16, 6,
+    /* store-style hero: eyebrow, one huge status, one brass action */
+    text(dc, L(L"مرة · منع تكرار الصوت في ديسكورد", L"Marra · Discord echo guard"),
+         x, y, w, 14, C_COPPER, 1, 0);
+    y += 30;
+    dot(dc, g_lang_ar ? x + w - 8 : x + 8, y + 22, 6,
         g_protection ? (es == 1 ? C_RED : C_GREEN) : C_FAINT);
-    y += text(dc, big, x, y, w - 28, 30, C_TEXT, 1, 1) + 6;
-    y += text(dc, small, x, y, w - 28, 15, C_SUB, 0, 1) + 20;
-
-    /* one primary action */
-    draw_button(dc, x, y, w, 56,
+    y += text(dc, big, x, y, w - 30, 40, C_TEXT, 1, 1) + 10;
+    y += text(dc, small, g_lang_ar ? x + w - 640 : x, y, 640, 16, C_SUB, 0, 1) + 26;
+    int bw = 340;
+    draw_button(dc, g_lang_ar ? x + w - bw : x, y, bw, 52,
         g_protection ? L(L"أوقف منع التكرار ورجّع كل شيء", L"Stop echo guard and restore everything")
                      : L(L"فعّل منع التكرار", L"Turn on echo guard"),
-        g_protection ? C_CARD2 : C_COPPER,
-        g_protection ? C_TEXT : RGB(26,20,15),
-        g_protection ? C_BORDER : C_COPPER,
+        g_protection ? C_BG : C_COPPER,
+        g_protection ? C_TEXT : RGB(26,20,8),
+        g_protection ? RGB(51,52,42) : C_COPPER,
         HIT_TOGGLE_PROT);
-    y += 56 + 12;
+    y += 52 + 14;
     text(dc, L(L"مجاني كامل · بلا حساب · بلا نت · ما يسجل صوتك",
                L"Fully free · no account · no network · never records you"),
          x, y, w, 13, C_FAINT, 0, 0);
-    y += 34;
+    y += 52;
 
     /* what goes where: three plain lanes */
-    text(dc, L(L"وش يوصل وين؟", L"What goes where?"), x, y, w, 18, C_TEXT, 1, 0);
-    y += 32;
+    text(dc, L(L"وش يوصل وين؟", L"What goes where?"), x, y, w, 26, C_TEXT, 1, 0);
+    y += 42;
+    { RECT lc = {x, y, x + w, y + 3 * 68}; fill_round(dc, lc, 14, C_CARD, C_BORDER); }
     struct { const wchar_t *src, *dst, *note; COLORREF c; } lanes[3] = {
         { L(L"صوت اللعبة والتطبيق", L"Game and app audio"),
           L(L"يوصل الشير", L"Goes to the share"),
@@ -789,18 +795,16 @@ static int paint_home(HDC dc, int x0, int W) {
           L(L"ذا هو التكرار، وذا وحده اللي نوقفه", L"This is the echo, and the only thing we stop"), C_RED },
     };
     for (int i = 0; i < 3; i++) {
-        RECT rc = {x, y, x + w, y + 62};
-        fill_round(dc, rc, 14, C_CARD, C_BORDER);
-        RECT stripe = g_lang_ar ? (RECT){x + w - 5, y + 12, x + w - 2, y + 50}
-                                : (RECT){x + 2, y + 12, x + 5, y + 50};
-        fill_rect_c(dc, stripe, lanes[i].c);
-        text(dc, lanes[i].src, x + 18, y + 10, w - 260, 16, C_TEXT, 1, 0);
-        text(dc, lanes[i].note, x + 18, y + 34, w - 260, 13, C_FAINT, 0, 0);
-        chip(dc, lanes[i].dst, g_lang_ar ? x + 18 : x + w - 18, y + 18,
+        if (i) { RECT div = {x + 20, y, x + w - 20, y + 1}; fill_rect_c(dc, div, C_BORDER); }
+        wchar_t num[8]; _snwprintf_s(num, 8, _TRUNCATE, L"0%d", i + 1);
+        text_ltr(dc, num, g_lang_ar ? x + w - 52 : x + 20, y + 22, 32, 14, C_COPPER, 1);
+        text(dc, lanes[i].src, x + 70, y + 12, w - 330, 17, C_TEXT, 1, 0);
+        text(dc, lanes[i].note, x + 70, y + 38, w - 330, 13, C_FAINT, 0, 0);
+        chip(dc, lanes[i].dst, g_lang_ar ? x + 20 : x + w - 20, y + 21,
              i == 2 ? C_RED_BG : C_GREEN_BG, lanes[i].c);
-        y += 72;
+        y += 68;
     }
-    y += 8;
+    y += 36;
 
     if (eg_selfwatch_channel_count(g_sess, g_sess_count) >= 2) {
         RECT wrc = {x, y, x + w, y + 84};
@@ -814,8 +818,8 @@ static int paint_home(HDC dc, int x0, int W) {
     }
 
     /* mode: quiet secondary choice */
-    text(dc, L(L"طريقة الإصلاح", L"Fix method"), x, y, w, 16, C_TEXT, 1, 0);
-    y += 28;
+    text(dc, L(L"طريقة الإصلاح", L"Fix method"), x, y, w, 26, C_TEXT, 1, 0);
+    y += 42;
     const wchar_t *modes[3] = { L(L"تشخيص فقط", L"Diagnose only"),
                                 L(L"بموافقتي", L"Ask me first"),
                                 L(L"آمن تلقائي", L"Safe automatic") };
@@ -825,10 +829,10 @@ static int paint_home(HDC dc, int x0, int W) {
         int sx2 = x + i * (seg_w + 4);
         RECT src = {sx2, y, sx2 + seg_w, y + 40};
         int sel = (int)g_mode == idx;
-        fill_round(dc, src, 12, sel ? C_GREEN_BG : C_CARD, sel ? C_GREEN : C_BORDER);
+        fill_round(dc, src, 11, sel ? C_TEXT : C_CARD, sel ? C_TEXT : C_BORDER);
         HFONT f = font(14, sel);
         HGDIOBJ of = SelectObject(dc, f);
-        SetTextColor(dc, sel ? C_TEXT : C_SUB); SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, sel ? RGB(26,20,8) : C_SUB); SetBkMode(dc, TRANSPARENT);
         DrawTextW(dc, modes[idx], -1, &src, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX
                   | (g_lang_ar ? DT_RTLREADING : 0));
         SelectObject(dc, of); DeleteObject(f);
@@ -844,7 +848,7 @@ static int paint_home(HDC dc, int x0, int W) {
          x, y, w, 13, C_FAINT, 0, 1) + 22;
 
     /* live sessions, plain list */
-    text(dc, L(L"الجلسات الحية الآن", L"Live sessions now"), x, y, w - 140, 18, C_TEXT, 1, 0);
+    text(dc, L(L"الجلسات الحية الآن", L"Live sessions now"), x, y, w - 140, 26, C_TEXT, 1, 0);
     draw_button(dc, g_lang_ar ? x : x + w - 110, y - 4, 110, 34,
                 L(L"فحص الآن", L"Scan now"), C_CARD, C_TEXT, C_BORDER, HIT_RESCAN);
     y += 36;
@@ -891,7 +895,7 @@ static const wchar_t *channel_label(const Endpoint *ep) {
 static int paint_diag(HDC dc, int x0, int W) {
     int x = x0 + PAD, w = W - PAD * 2;
     int y = HEADER_H + 26 - g_scroll[1];
-    y += text(dc, L(L"التشخيص", L"Diagnostics"), x, y, w, 26, C_TEXT, 1, 0) + 4;
+    y += text(dc, L(L"التشخيص", L"Diagnostics"), x, y, w, 32, C_TEXT, 1, 0) + 6;
     y += text(dc, L(L"أجهزة الصوت والجلسات مثل ما يراها ويندوز الآن. ما نغيّر شيء من ذي الصفحة.",
                     L"Audio devices and sessions as Windows sees them now. Nothing changes from this page."),
               x, y, w, 14, C_SUB, 0, 1) + 16;
@@ -946,7 +950,7 @@ static int setting_row(HDC dc, int x, int y, int w, const wchar_t *title,
 static int paint_settings(HDC dc, int x0, int W) {
     int x = x0 + PAD, w = W - PAD * 2;
     int y = HEADER_H + 26 - g_scroll[2];
-    y += text(dc, L(L"الإعدادات", L"Settings"), x, y, w, 26, C_TEXT, 1, 0) + 18;
+    y += text(dc, L(L"الإعدادات", L"Settings"), x, y, w, 32, C_TEXT, 1, 0) + 22;
     y += setting_row(dc, x, y, w, L(L"منع التكرار", L"Echo guard"),
         L(L"يوقف مسار التكرار المعروف حسب الوضع المختار في الرئيسية.",
           L"Stops the known echo path per the mode chosen on Home."),
